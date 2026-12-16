@@ -1,3 +1,17 @@
+> [!NOTE]
+> **This is a temporary fork, not the official extension.** Use
+> [hafenkran/duckdb-bigquery](https://github.com/hafenkran/duckdb-bigquery)
+> instead.
+>
+> Branch `insignal-0.14.0-pr244` is upstream commit `4bd7d2a1`, the merge of
+> [#244](https://github.com/hafenkran/duckdb-bigquery/pull/244), with its
+> source unchanged. That fix keeps a BigQuery source readable after
+> `enable_external_access` is turned off, and no upstream release has it yet.
+> The branch adds only a build workflow and this note. Its
+> [releases](https://github.com/juanfabrega/duckdb-bigquery/releases) are
+> unsigned builds for DuckDB v2.0.1. They go away once an upstream release
+> has the fix.
+
 # DuckDB BigQuery Community Extension
 
 <p align="center">

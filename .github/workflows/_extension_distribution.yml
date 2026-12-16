@@ -259,7 +259,7 @@ jobs:
 
     steps:
       - name: Free disk space 1
-        uses: endersonmenezes/free-disk-space@v2.1.1
+        uses: endersonmenezes/free-disk-space@713d134e243b926eba4a5cce0cf608bfd1efb89a # v2.1.1
         continue-on-error: true
         if: inputs.run_disk_clean_step
         with:
@@ -592,14 +592,6 @@ jobs:
       - name: Install Ninja
         run: |
           brew install ninja autoconf make libtool automake autoconf-archive
-
-      - name: Setup Ccache
-        uses: hendrikmuhs/ccache-action@main
-        continue-on-error: true
-        with:
-          key: ccache-extension-distribution-${{ matrix.duckdb_arch }}-${{ inputs.duckdb_version }}
-          restore-keys: ccache-extension-distribution-${{ matrix.duckdb_arch }}-
-          save: ${{ inputs.save_cache }}
 
       - uses: actions/setup-python@v5
         with:

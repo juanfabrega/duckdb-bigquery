@@ -1,0 +1,73 @@
+# Builds this branch's extension for the four platforms Insignal ships, on
+# GitHub-hosted runners, and publishes the files as a release of this fork.
+# No secrets, no tests against BigQuery. See the note at the top of README.md.
+name: Insignal build
+
+on:
+    push:
+        branches: [insignal-0.14.0-pr244]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: insignal-build
+    cancel-in-progress: true
+
+jobs:
+    build:
+        uses: ./.github/workflows/_extension_distribution.yml
+        with:
+            extension_name: bigquery
+            duckdb_version: v2.0.1
+            # The commit the extension-ci-tools submodule names.
+            ci_tools_version: 43dae9ec2b843bf9c6200ea4bbe5ad703cd01f77
+            exclude_archs: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64;windows_amd64_mingw"
+            opt_in_archs: "osx_amd64"
+            vcpkg_commit: "ef7dbf94b9198bc58f45951adcf1f041fcbc5ea0"
+            extra_toolchains: "parser_tools"
+            skip_tests: true
+            reduced_ci_mode: "disabled"
+
+    release:
+        needs: build
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        env:
+            GH_TOKEN: ${{ github.token }}
+            RELEASE: insignal-0.14.0-pr244-build.${{ github.run_number }}
+            UPSTREAM: 4bd7d2a1cb89792dce905a541fd423f79bfbd568
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Check the sources are upstream's
+              run: git diff --exit-code --stat "$UPSTREAM" HEAD -- . ':!.github' ':!README.md'
+
+            - uses: actions/download-artifact@v4
+              with:
+                  path: built
+
+            - name: Publish
+              run: |
+                  mkdir out
+                  for platform in linux_amd64 linux_arm64 osx_amd64 osx_arm64; do
+                      cp "built/bigquery-v2.0.1-extension-$platform/bigquery.duckdb_extension" \
+                          "out/bigquery-insignal-$platform.duckdb_extension"
+                  done
+                  (cd out && sha256sum -- *.duckdb_extension > SHA256SUMS && cat SHA256SUMS)
+                  {
+                      echo "Not an upstream release. A temporary build of hafenkran/duckdb-bigquery, unsigned, for DuckDB v2.0.1."
+                      echo
+                      echo "- Source: upstream commit $UPSTREAM (the merge of hafenkran/duckdb-bigquery#244), unchanged."
+                      echo "- Built from $GITHUB_SHA, which adds only the build workflow and a README note: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+                      echo
+                      echo "SHA-256:"
+                      echo '```'
+                      cat out/SHA256SUMS
+                      echo '```'
+                  } > notes.md
+                  gh release create "$RELEASE" out/* --target "$GITHUB_SHA" --title "$RELEASE" \
+                      --notes-file notes.md --prerelease --latest=false
