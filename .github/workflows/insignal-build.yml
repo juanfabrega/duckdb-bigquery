@@ -50,6 +50,14 @@ jobs:
               with:
                   path: built
 
+            - name: Check each file is for DuckDB v2.0.1 and its platform
+              run: |
+                  for platform in linux_amd64 linux_arm64 osx_amd64 osx_arm64; do
+                      tail -c 512 "built/bigquery-v2.0.1-extension-$platform/bigquery.duckdb_extension" | tr '\0' '\n' > footer
+                      grep -qx 'v2.0.1' footer
+                      grep -qx "$platform" footer
+                  done
+
             - name: Publish
               run: |
                   mkdir out
